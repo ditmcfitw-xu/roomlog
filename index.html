@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RoomLog</title>
-<meta name="description" content="A webcam room-activity monitor: takes a photo every minute, uses Claude to describe the activity, keeps a log and writes a 6-hour time report.">
+<meta name="description" content="网络摄像头房间活动监控：每分钟拍一张照片，由 Claude 识别活动、记录日志，并每 6 小时生成时间分析报告。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm control room, quiet until something happens
    IDEA: a four-screen monitoring console
@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Manrope,"Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:8px 14px;min-height:38px;font-weight:600}
 button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -64,15 +64,15 @@ select,input,textarea{background:var(--soft);border:1px solid var(--line);border
 .ctrl .muted{font-size:13px;margin-inline-start:auto}
 </style>
 <section class="panel cam" id="cam">
-  <div class="phead"><h2>Camera</h2><span class="pill" id="camState">Off</span><select id="camSel" aria-label="Choose camera" hidden></select></div>
+  <div class="phead"><h2>摄像头</h2><span class="pill" id="camState">关闭</span><select id="camSel" aria-label="选择摄像头" hidden></select></div>
   <div class="stage" id="stage">
     <video id="video" autoplay muted playsinline></video>
-    <div class="empty" id="camEmpty"><div><b id="emptyT">Camera is off</b><p id="emptyP">Press Start to turn on the webcam. A photo is taken every minute and Claude logs what is happening.</p><button class="pri" id="emptyBtn">Start monitoring</button></div></div>
-    <div class="ov tl" id="recBadge" hidden><span class="dot"></span><span id="countdown">Next photo in 1:00</span></div>
-    <img class="snap" id="snap" alt="Last photo taken">
+    <div class="empty" id="camEmpty"><div><b id="emptyT">摄像头已关闭</b><p id="emptyP">点击"开始监控"打开摄像头。每分钟拍一张照片，由 Claude 记录正在进行的活动。</p><button class="pri" id="emptyBtn">开始监控</button></div></div>
+    <div class="ov tl" id="recBadge" hidden><span class="dot"></span><span id="countdown">下一张照片：1:00</span></div>
+    <img class="snap" id="snap" alt="最近一张照片">
     <div class="ov bl" id="nowBox" hidden><span class="dot" id="nowDot"></span><span class="act" id="nowAct"></span><span class="muted" id="nowAt" style="color:#cfd3d8"></span><span class="det" id="nowDet"></span></div>
   </div>
-  <div class="ctrl"><button class="pri" id="runBtn">Start monitoring</button><button id="shotBtn" disabled>Take photo now</button><button class="ghost" id="setBtn">Settings</button><span class="muted" id="camNote"></span></div>
+  <div class="ctrl"><button class="pri" id="runBtn">开始监控</button><button id="shotBtn" disabled>立即拍照</button><button class="ghost" id="setBtn">设置</button><span class="muted" id="camNote"></span></div>
 </section>
 
 <style>
@@ -104,7 +104,7 @@ select,input,textarea{background:var(--soft);border:1px solid var(--line);border
 @media(max-width:520px){.bar{grid-template-columns:minmax(0,1fr) 4.6em 2.6em}.bt{display:none}}
 </style>
 <section class="panel ana">
-  <div class="phead"><h2>Analysis</h2><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="cur">This 6-hour block</button><button role="tab" aria-selected="false" data-tab="reps">Reports <span id="repCount"></span></button></div></div>
+  <div class="phead"><h2>分析</h2><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="cur">当前 6 小时</button><button role="tab" aria-selected="false" data-tab="reps">报告 <span id="repCount"></span></button></div></div>
   <div class="pbody" id="anaBody"></div>
 </section>
 
@@ -121,7 +121,7 @@ select,input,textarea{background:var(--soft);border:1px solid var(--line);border
 .conf{font-size:11px;font-weight:600;color:var(--mute)}
 </style>
 <section class="panel log">
-  <div class="phead"><h2>Activity log</h2><span class="pill" id="logCount">0 entries</span><select id="logFilter" aria-label="Filter by activity"></select></div>
+  <div class="phead"><h2>活动记录</h2><span class="pill" id="logCount">0 条</span><select id="logFilter" aria-label="按活动筛选"></select></div>
   <div class="pbody" id="logBody"></div>
 </section>
 
@@ -139,9 +139,9 @@ select,input,textarea{background:var(--soft);border:1px solid var(--line);border
 @media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="panel day">
-  <div class="phead"><h2 id="dayTitle">Today</h2><div class="dnav"><button class="ghost" id="dPrev" aria-label="Previous day">‹</button><button class="ghost" id="dNext" aria-label="Next day">›</button></div></div>
+  <div class="phead"><h2 id="dayTitle">今天</h2><div class="dnav"><button class="ghost" id="dPrev" aria-label="前一天">‹</button><button class="ghost" id="dNext" aria-label="后一天">›</button></div></div>
   <div class="pbody" id="dayBody"></div>
-  <div class="ctrl"><button id="expBtn">Export data</button><button class="ghost" id="setBtn2">Settings</button><span class="muted">Data stays in this browser</span></div>
+  <div class="ctrl"><button id="expBtn">导出数据</button><button class="ghost" id="setBtn2">设置</button><span class="muted">数据只保存在本浏览器中</span></div>
 </section>
 </main>
 
@@ -159,37 +159,37 @@ dialog::backdrop{background:#0008}
 </style>
 <dialog id="setDlg">
   <form method="dialog" id="setForm">
-    <div class="dh"><h2>Settings</h2><button value="cancel" class="ghost" aria-label="Close">✕</button></div>
+    <div class="dh"><h2>设置</h2><button value="cancel" class="ghost" aria-label="关闭">✕</button></div>
     <div class="db">
-      <label>Claude API key <span>Get one at console.anthropic.com → API keys. It is saved only in this browser and sent only to Anthropic.</span><input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
-      <label>AI model <span>Haiku is fastest and cheapest for a photo every minute.</span><select id="sModel"><option value="claude-haiku-5-5">Claude Haiku 5.5 (recommended)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (more accurate)</option><option value="claude-opus-5-5">Claude Opus 5.5 (most accurate, costly)</option></select></label>
-      <label>Photo every <select id="sInt"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option></select></label>
-      <label>Keep photo thumbnails for <select id="sKeep"><option value="0">Don't keep photos</option><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
-      <label>Name of the person in the room <span>Optional. Used in the reports.</span><input id="sName" maxlength="40"></label>
-      <label>Notes about the room <span>Optional. Helps accuracy, e.g. "desk with two monitors on the left, bed on the right, TV on the wall".</span><textarea id="sNotes" rows="2" maxlength="400"></textarea></label>
-      <p class="note" style="margin:0">Each photo is sent to Anthropic's API for analysis. Log, reports and thumbnails are stored only in this browser on this computer.</p>
-      <div><button type="button" class="ghost danger" id="clrBtn">Delete all data…</button><span id="clrAsk" hidden> Delete every log entry, photo and report? <button type="button" class="danger" id="clrYes">Yes, delete</button></span></div>
+      <label>Claude API 密钥 <span>在 console.anthropic.com → API keys 获取。密钥只保存在本浏览器中，只会发送给 Anthropic。</span><input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+      <label>AI 模型 <span>每分钟一张照片，Haiku 速度最快、费用最低。</span><select id="sModel"><option value="claude-haiku-5-5">Claude Haiku 5.5（推荐）</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5（更准确）</option><option value="claude-opus-5-5">Claude Opus 5.5（最准确，费用较高）</option></select></label>
+      <label>拍照间隔 <select id="sInt"><option value="1">每 1 分钟</option><option value="2">每 2 分钟</option><option value="5">每 5 分钟</option></select></label>
+      <label>照片缩略图保留时间 <select id="sKeep"><option value="0">不保留照片</option><option value="1">1 天</option><option value="3">3 天</option><option value="7">7 天</option><option value="30">30 天</option></select></label>
+      <label>房间里的人的称呼 <span>可选，用于报告中。</span><input id="sName" maxlength="40"></label>
+      <label>房间说明 <span>可选，有助于提高识别准确度，例如"左边是放两台显示器的书桌，右边是床，墙上有电视"。</span><textarea id="sNotes" rows="2" maxlength="400"></textarea></label>
+      <p class="note" style="margin:0">每张照片都会发送到 Anthropic 的 API 进行分析。活动记录、报告和缩略图只保存在这台电脑的本浏览器中。</p>
+      <div><button type="button" class="ghost danger" id="clrBtn">删除所有数据…</button><span id="clrAsk" hidden> 确定删除所有记录、照片和报告吗？ <button type="button" class="danger" id="clrYes">确定删除</button></span></div>
     </div>
-    <div class="df"><button value="cancel" class="ghost">Cancel</button><button value="save" class="pri" id="sSave">Save</button></div>
+    <div class="df"><button value="cancel" class="ghost">取消</button><button value="save" class="pri" id="sSave">保存</button></div>
   </form>
 </dialog>
-<dialog id="viewer"><div class="dh"><h2 id="vT"></h2><button class="ghost" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div><div class="db"><img id="vImg" alt=""><div id="vD"></div></div></dialog>
+<dialog id="viewer"><div class="dh"><h2 id="vT"></h2><button class="ghost" onclick="this.closest('dialog').close()" aria-label="关闭">✕</button></div><div class="db"><img id="vImg" alt=""><div id="vD"></div></div></dialog>
 
 <script>
 {
-const ACTS=[['work','Working on computer','#3b6fe0'],['study','Studying / reading','#7c4dff'],['phone','On phone','#e0559b'],['eat','Eating / drinking','#f29d38'],['sleep','Sleeping','#3d4a8a'],['rest','Resting / lounging','#5fb2cc'],['exercise','Exercising','#2fa86a'],['gaming','Gaming','#c2410c'],['watch','Watching TV / video','#d94848'],['call','Talking / on a call','#14a3a0'],['chores','Chores / tidying','#8a9a3b'],['away','Away (not in room)','#9aa0a6'],['other','Other','#b08f6a']];
+const ACTS=[['work','用电脑工作','#3b6fe0'],['study','学习 / 阅读','#7c4dff'],['phone','玩手机','#e0559b'],['eat','吃饭 / 喝东西','#f29d38'],['sleep','睡觉','#3d4a8a'],['rest','休息 / 放松','#5fb2cc'],['exercise','运动','#2fa86a'],['gaming','打游戏','#c2410c'],['watch','看电视 / 视频','#d94848'],['call','聊天 / 打电话','#14a3a0'],['chores','做家务 / 整理','#8a9a3b'],['away','不在房间','#9aa0a6'],['other','其他','#b08f6a']];
 const ACT=Object.fromEntries(ACTS.map(([id,label,color])=>[id,{id,label,color}]));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-const dur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h ${pad(r)}m`:`${r}m`};
+const dur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}小时${pad(r)}分`:`${r}分钟`};
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+pad(s%60)};
-const hhmm=ms=>{const m=Math.max(0,Math.ceil(ms/60000));return Math.floor(m/60)+'h '+pad(m%60)+'m'};
+const hhmm=ms=>{const m=Math.max(0,Math.ceil(ms/60000));return Math.floor(m/60)+'小时'+pad(m%60)+'分'};
 const dayOf=(t,add=0)=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()+add);return d.getTime()};
 const blockOf=t=>{const d=new Date(t);d.setHours(Math.floor(d.getHours()/6)*6,0,0,0);return d.getTime()};
 const blockEnd=s=>{const d=new Date(s);d.setHours(d.getHours()+6);return d.getTime()};
-const dateLbl=t=>{const d=dayOf(t),n=dayOf(Date.now());return d===n?'Today':d===dayOf(n,-1)?'Yesterday':new Date(t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const dateLbl=t=>{const d=dayOf(t),n=dayOf(Date.now());return d===n?'今天':d===dayOf(n,-1)?'昨天':new Date(t).toLocaleDateString('zh-CN',{weekday:'short',month:'short',day:'numeric'})};
 
 /* settings */
 const DEF={key:'',model:'claude-haiku-5-5',interval:1,keepDays:3,name:'',notes:''};
@@ -210,20 +210,20 @@ const photoCache=new Map();
 
 /* ---------- Claude ---------- */
 async function claude(body){
-  if(!S.key)throw new Error('No API key set — open Settings');
+  if(!S.key)throw new Error('未设置 API 密钥，请打开设置');
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.model,...body})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j?.error?.message||('Request failed ('+r.status+')'));
+  if(!r.ok)throw new Error(j?.error?.message||('请求失败（'+r.status+'）'));
   return j;
 }
 async function analyze(dataUrl){
   const prev=entries.filter(e=>e.act).slice(-3).map(e=>`${hm(e.ts)} ${ACT[e.act].label}${e.detail?' — '+e.detail:''}`).join('\n');
   const j=await claude({max_tokens:400,
-    system:'You look at photos from a fixed webcam in a room, taken once a minute, and log what the person in the room is doing. Pick exactly one activity id from the list. Judge only from what is visible. If no person is visible, use "away". If the person is lying still in bed, especially in a dark room, use "sleep". The detail is short (at most 12 words), factual and neutral.',
-    tools:[{name:'log_activity',description:'Record the activity seen in the photo',input_schema:{type:'object',properties:{activity:{type:'string',enum:ACTS.map(a=>a[0])},detail:{type:'string',description:'Short factual description, e.g. "typing at desk, code editor on screen"'},confidence:{type:'number',description:'0 to 1'},person_present:{type:'boolean'}},required:['activity','detail','confidence','person_present']}}],
+    system:'You look at photos from a fixed webcam in a room, taken once a minute, and log what the person in the room is doing. Pick exactly one activity id from the list. Judge only from what is visible. If no person is visible, use "away". If the person is lying still in bed, especially in a dark room, use "sleep". The detail is written in Simplified Chinese, short (at most 20 characters), factual and neutral.',
+    tools:[{name:'log_activity',description:'Record the activity seen in the photo',input_schema:{type:'object',properties:{activity:{type:'string',enum:ACTS.map(a=>a[0])},detail:{type:'string',description:'简短客观的中文描述，例如"在书桌前打字，屏幕上是代码编辑器"'},confidence:{type:'number',description:'0 to 1'},person_present:{type:'boolean'}},required:['activity','detail','confidence','person_present']}}],
     tool_choice:{type:'tool',name:'log_activity'},
-    messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:dataUrl.split(',')[1]}},{type:'text',text:`Local time: ${new Date().toLocaleString()}\n${S.notes?'Room notes: '+S.notes+'\n':''}Activities:\n${ACTS.map(a=>a[0]+' = '+a[1]).join('\n')}\n${prev?'Previous log lines (context only, the photo decides):\n'+prev+'\n':''}Log what is happening in this photo.`}]}]});
-  const tu=(j.content||[]).find(c=>c.type==='tool_use');if(!tu)throw new Error('No answer from Claude');
+    messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:dataUrl.split(',')[1]}},{type:'text',text:`Local time: ${new Date().toLocaleString('zh-CN')}\n${S.notes?'Room notes: '+S.notes+'\n':''}Activities:\n${ACTS.map(a=>a[0]+' = '+a[1]).join('\n')}\n${prev?'Previous log lines (context only, the photo decides):\n'+prev+'\n':''}Log what is happening in this photo.`}]}]});
+  const tu=(j.content||[]).find(c=>c.type==='tool_use');if(!tu)throw new Error('Claude 没有返回结果');
   const i=tu.input||{};
   return {act:ACT[i.activity]?i.activity:'other',detail:String(i.detail||'').slice(0,160),conf:Math.max(0,Math.min(1,+i.confidence||0)),present:!!i.person_present};
 }
@@ -232,18 +232,18 @@ async function analyze(dataUrl){
 const video=$('#video'),canvas=document.createElement('canvas');
 async function camOn(){
   if(stream)return true;
-  if(!navigator.mediaDevices?.getUserMedia){showEmpty('Camera not available','This page needs a secure (https) link and a browser with camera support, such as Chrome or Edge.',null);return false}
+  if(!navigator.mediaDevices?.getUserMedia){showEmpty('无法使用摄像头','此页面需要安全（https）链接，以及支持摄像头的浏览器，例如 Chrome 或 Edge。',null);return false}
   try{
     const id=flag('roomlog.cam');
     stream=await navigator.mediaDevices.getUserMedia({video:{...(id?{deviceId:{ideal:id}}:{}),width:{ideal:1280},height:{ideal:720}},audio:false});
     video.srcObject=stream;await video.play().catch(()=>{});
     $('#camEmpty').hidden=true;await listCams();return true;
-  }catch(e){stream=null;showEmpty('Camera blocked',e.name==='NotAllowedError'?'Camera permission was denied. Click the camera icon in the address bar, allow it, then try again.':'Could not open the webcam: '+e.message,'Try again');return false}
+  }catch(e){stream=null;showEmpty('摄像头被阻止',e.name==='NotAllowedError'?'摄像头权限被拒绝。请点击地址栏中的摄像头图标，选择允许，然后重试。':'无法打开摄像头：'+e.message,'重试');return false}
 }
 async function listCams(){
   const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
   const sel=$('#camSel'),cur=stream?.getVideoTracks()[0]?.getSettings().deviceId;
-  sel.innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'Camera '+(i+1))}</option>`).join('');
+  sel.innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'摄像头 '+(i+1))}</option>`).join('');
   sel.hidden=devs.length<2;
 }
 $('#camSel').onchange=async e=>{flag('roomlog.cam',e.target.value);stream?.getTracks().forEach(t=>t.stop());stream=null;await camOn()};
@@ -284,7 +284,7 @@ async function makeReport(start,partial){
     try{
       const tl=segs(start,end).slice(-150).map(s=>`${hm(s.start)}–${hm(s.end)} ${ACT[s.act].label} (${dur(s.mins)})${s.det.length?': '+s.det.join('; '):''}`).join('\n');
       const who=S.name||'the person';
-      const j=await claude({max_tokens:700,messages:[{role:'user',content:`Below is an automatic activity log of ${who} from a room webcam, ${hm(start)}–${hm(end)} on ${new Date(start).toDateString()}${partial?' (block still in progress)':''}. Each photo counts as ${S.interval} minute(s); untracked time means the monitor was off.\n\nTime per activity:\n${st.list.map(([a,m])=>`${ACT[a].label}: ${dur(m)} (${Math.round(m/st.total*100)}%)`).join('\n')}\nTotal tracked: ${dur(st.total)} of 6h\n\nTimeline:\n${tl}\n\nWrite a short report in plain text (no markdown symbols except "- " bullets), under 170 words, neutral and friendly:\nOverview: two sentences on how the time was spent.\nHighlights:\n- three bullets with concrete times and durations (longest stretches, switches, breaks)\nSuggestion: one practical sentence.`}]});
+      const j=await claude({max_tokens:700,messages:[{role:'user',content:`Below is an automatic activity log of ${who} from a room webcam, ${hm(start)}–${hm(end)} on ${new Date(start).toDateString()}${partial?' (block still in progress)':''}. Each photo counts as ${S.interval} minute(s); untracked time means the monitor was off.\n\nTime per activity:\n${st.list.map(([a,m])=>`${ACT[a].label}: ${dur(m)} (${Math.round(m/st.total*100)}%)`).join('\n')}\nTotal tracked: ${dur(st.total)} of 6h\n\nTimeline:\n${tl}\n\nWrite a short report in Simplified Chinese, plain text (no markdown symbols except "- " bullets), under 300 characters, neutral and friendly, in this format:\n概述：两句话说明时间是怎么度过的。\n要点：\n- 三条要点，写出具体时间和时长（最长的连续时段、切换、休息）\n建议：一句实用的建议。`}]});
       rep.summary=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim();
     }catch(e){rep.err=String(e.message||e)}
   }
@@ -312,35 +312,35 @@ function barList(st){return st.list.map(([a,m])=>`<div class="bar"><span class="
 
 function renderCam(){
   const box=$('#cam');box.classList.toggle('running',running);
-  $('#camState').textContent=running?(busy?'Analyzing…':'Recording'):stream?'Paused':'Off';
+  $('#camState').textContent=running?(busy?'分析中…':'监控中'):stream?'已暂停':'关闭';
   $('#camState').className='pill'+(running?' on':'');
-  $('#runBtn').textContent=running?'Pause':'Start monitoring';
+  $('#runBtn').textContent=running?'暂停':'开始监控';
   $('#shotBtn').disabled=!stream||busy||!S.key;
   $('#recBadge').hidden=!running;
   if(stream&&!running&&$('#camEmpty').hidden===false)$('#camEmpty').hidden=true;
-  if(!stream&&!S.key)showEmpty('Set up first','Add a Claude API key in Settings. Then press Start and keep this tab open.','Open settings');
+  if(!stream&&!S.key)showEmpty('请先设置','请在设置中填入 Claude API 密钥，然后点击开始，并保持此页面打开。','打开设置');
   const last=entries[entries.length-1];
   $('#nowBox').hidden=!last;
   if(last){
     const a=last.act?ACT[last.act]:null;
     $('#nowDot').style.background=a?a.color:'var(--rec)';
-    $('#nowAct').textContent=a?a.label:'Could not analyze';
-    $('#nowAt').textContent='at '+hm(last.ts);
+    $('#nowAct').textContent=a?a.label:'无法分析';
+    $('#nowAt').textContent=hm(last.ts);
     $('#nowDet').textContent=a?last.detail:last.err;
     if(!$('#snap').getAttribute('src')&&photoCache.get(last.id)){$('#snap').src=photoCache.get(last.id);$('#snap').style.display='block'}
   }
-  $('#camNote').textContent=S.key?`Photo every ${S.interval} min · ${S.model.replace('claude-','').replace(/-(\d)-(\d)/,' $1.$2')}`:'No API key yet';
+  $('#camNote').textContent=S.key?`每 ${S.interval} 分钟一张 · ${S.model.replace('claude-','').replace(/-(\d)-(\d)/,' $1.$2')}`:'尚未设置 API 密钥';
 }
 
 function renderLog(){
   const list=entries.filter(e=>!filter||e.act===filter).slice(-400).reverse();
-  $('#logCount').textContent=entries.length+' entr'+(entries.length===1?'y':'ies');
-  if(!list.length){$('#logBody').innerHTML=`<p class="muted">${entries.length?'No entries for this activity.':'No photos yet. Once monitoring starts, a line appears here every minute.'}</p>`;return}
+  $('#logCount').textContent=entries.length+' 条';
+  if(!list.length){$('#logBody').innerHTML=`<p class="muted">${entries.length?'没有这项活动的记录。':'还没有照片。开始监控后，这里每分钟会新增一条记录。'}</p>`;return}
   let h='',lastDay=null;
   for(const e of list){
     const d=dayOf(e.ts);if(d!==lastDay){h+=`<div class="day-sep">${esc(dateLbl(e.ts))}</div>`;lastDay=d}
     const a=e.act?ACT[e.act]:null;
-    h+=`<div class="lrow${a?'':' err'}"><time>${hm(e.ts)}</time><span class="ph" data-id="${esc(e.id)}"></span><div><div class="a">${a?`<span class="sw" style="background:${a.color}"></span>${esc(a.label)} <span class="conf">${e.conf?Math.round(e.conf*100)+'%':''}</span>`:'Could not analyze'}</div><div class="d" title="${esc(a?e.detail:e.err)}">${esc(a?e.detail:e.err)}</div></div></div>`;
+    h+=`<div class="lrow${a?'':' err'}"><time>${hm(e.ts)}</time><span class="ph" data-id="${esc(e.id)}"></span><div><div class="a">${a?`<span class="sw" style="background:${a.color}"></span>${esc(a.label)} <span class="conf">${e.conf?Math.round(e.conf*100)+'%':''}</span>`:'无法分析'}</div><div class="d" title="${esc(a?e.detail:e.err)}">${esc(a?e.detail:e.err)}</div></div></div>`;
   }
   $('#logBody').innerHTML=h;
   loadThumbs();
@@ -349,17 +349,17 @@ async function loadThumbs(){
   for(const ph of [...document.querySelectorAll('#logBody .ph')].slice(0,120)){
     const id=+ph.dataset.id;let img=photoCache.get(id);
     if(img===undefined){const r=await getOne('photos',id).catch(()=>null);img=r?.img||null;photoCache.set(id,img)}
-    if(img&&ph.isConnected){const el=document.createElement('img');el.src=img;el.alt='Photo at '+ph.parentElement.querySelector('time').textContent;el.dataset.id=id;ph.replaceWith(el)}
+    if(img&&ph.isConnected){const el=document.createElement('img');el.src=img;el.alt='照片 '+ph.parentElement.querySelector('time').textContent;el.dataset.id=id;ph.replaceWith(el)}
   }
 }
 $('#logBody').onclick=e=>{const im=e.target.closest('img');if(!im)return;const en=entries.find(x=>x.id===+im.dataset.id);$('#vImg').src=im.src;$('#vT').textContent=dateLbl(en.ts)+' · '+hm(en.ts);$('#vD').textContent=en.act?ACT[en.act].label+' — '+en.detail:en.err;$('#viewer').showModal()};
-$('#logFilter').innerHTML='<option value="">All activities</option>'+ACTS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');
+$('#logFilter').innerHTML='<option value="">全部活动</option>'+ACTS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');
 $('#logFilter').onchange=e=>{filter=e.target.value;renderLog()};
 
 function reportBody(r){
   const st={total:r.total,list:Object.entries(r.m).sort((a,b)=>b[1]-a[1])};
-  let h=strip(r.start,r.end,hours(r.start,r.end,1))+(st.total?barList(st):'<p class="muted">Nothing was tracked in this block.</p>');
-  h+=r.summary?`<div class="summary"></div>`:r.err?`<p class="note danger">Summary failed: ${esc(r.err)}</p>`:'';
+  let h=strip(r.start,r.end,hours(r.start,r.end,1))+(st.total?barList(st):'<p class="muted">这个时段没有记录到活动。</p>');
+  h+=r.summary?`<div class="summary"></div>`:r.err?`<p class="note danger">总结生成失败：${esc(r.err)}</p>`:'';
   return h;
 }
 function renderAna(){
@@ -368,15 +368,15 @@ function renderAna(){
   const body=$('#anaBody');
   if(tab==='cur'){
     const s=blockOf(Date.now()),e=blockEnd(s),st=stats(s,e),pr=reports.get(s);
-    body.innerHTML=`<div class="bh"><h3>${hm(s)} – ${hm(e)}</h3><span class="muted">${dur(st.total)} tracked · report in ${hhmm(e-Date.now())}</span></div>${strip(s,e,hours(s,e,1))}${st.total?barList(st):'<p class="muted">Nothing tracked in this block yet. Time for each activity builds up here as photos are logged.</p>'}${pr?.summary?`<p class="note">Preview written at ${hm(pr.created)}:</p><div class="summary"></div>`:pr?.err?`<p class="note danger">${esc(pr.err)}</p>`:''}<div class="row"><button id="prevBtn"${st.total&&S.key?'':' disabled'}>Write a preview report now</button><span class="note" style="margin:0">The full report is written automatically when the block ends.</span></div>`;
+    body.innerHTML=`<div class="bh"><h3>${hm(s)} – ${hm(e)}</h3><span class="muted">已记录 ${dur(st.total)} · ${hhmm(e-Date.now())} 后生成报告</span></div>${strip(s,e,hours(s,e,1))}${st.total?barList(st):'<p class="muted">这个时段还没有记录。随着照片被记录，各项活动的时间会在这里累计。</p>'}${pr?.summary?`<p class="note">预览报告生成于 ${hm(pr.created)}：</p><div class="summary"></div>`:pr?.err?`<p class="note danger">${esc(pr.err)}</p>`:''}<div class="row"><button id="prevBtn"${st.total&&S.key?'':' disabled'}>立即生成预览报告</button><span class="note" style="margin:0">时段结束时会自动生成完整报告。</span></div>`;
     if(pr?.summary)body.querySelector('.summary').textContent=pr.summary;
-    $('#prevBtn').onclick=async ev=>{ev.target.disabled=true;ev.target.textContent='Writing…';await makeReport(s,true)};
+    $('#prevBtn').onclick=async ev=>{ev.target.disabled=true;ev.target.textContent='生成中…';await makeReport(s,true)};
   }else{
     const list=[...reports.values()].filter(r=>!r.partial).sort((a,b)=>b.start-a.start);
-    if(!list.length){body.innerHTML='<p class="muted">No reports yet. A report is written every 6 hours, at 00:00, 06:00, 12:00 and 18:00, for each block that has logged activity.</p>';return}
-    body.innerHTML=list.map((r,i)=>{const top=Object.entries(r.m).sort((a,b)=>b[1]-a[1])[0];return `<details class="rep"${i===0?' open':''} data-s="${r.start}"><summary><b>${esc(dateLbl(r.start))} · ${hm(r.start)}–${hm(r.end)}</b><span class="muted">${dur(r.total)} tracked${top?' · mostly '+esc(ACT[top[0]].label.toLowerCase()):''}</span></summary><div>${reportBody(r)}${r.err?`<div class="row"><button data-retry="${r.start}">Retry summary</button></div>`:''}</div></details>`}).join('');
+    if(!list.length){body.innerHTML='<p class="muted">还没有报告。每 6 小时（00:00、06:00、12:00、18:00）会为有活动记录的时段生成一份报告。</p>';return}
+    body.innerHTML=list.map((r,i)=>{const top=Object.entries(r.m).sort((a,b)=>b[1]-a[1])[0];return `<details class="rep"${i===0?' open':''} data-s="${r.start}"><summary><b>${esc(dateLbl(r.start))} · ${hm(r.start)}–${hm(r.end)}</b><span class="muted">已记录 ${dur(r.total)}${top?' · 主要是'+esc(ACT[top[0]].label):''}</span></summary><div>${reportBody(r)}${r.err?`<div class="row"><button data-retry="${r.start}">重新生成总结</button></div>`:''}</div></details>`}).join('');
     for(const d of body.querySelectorAll('.rep')){const r=reports.get(+d.dataset.s),sm=d.querySelector('.summary');if(sm)sm.textContent=r.summary}
-    body.querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='Writing…';await makeReport(+b.dataset.retry,false)});
+    body.querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='生成中…';await makeReport(+b.dataset.retry,false)});
   }
 }
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;renderAna()}};
@@ -386,11 +386,11 @@ function renderDay(){
   $('#dayTitle').textContent=dateLbl(s);$('#dNext').disabled=today;
   const n=entries.filter(x=>x.ts>=s&&x.ts<e).length,fails=entries.filter(x=>x.ts>=s&&x.ts<e&&!x.act).length,top=st.list[0];
   const last=entries[entries.length-1];
-  $('#dayBody').innerHTML=`<div class="stats"><div class="stat"><small>Tracked</small><b>${dur(st.total)}</b></div><div class="stat"><small>Top activity</small><b title="${top?esc(ACT[top[0]].label):''}">${top?esc(ACT[top[0]].label):'—'}</b></div><div class="stat"><small>Photos</small><b>${n}</b></div><div class="stat"><small>${today?'Next report':'Reports'}</small><b id="nextRep">${today?hhmm(blockEnd(blockOf(Date.now()))-Date.now()):[...reports.values()].filter(r=>!r.partial&&r.start>=s&&r.start<e).length}</b></div></div>
+  $('#dayBody').innerHTML=`<div class="stats"><div class="stat"><small>已记录</small><b>${dur(st.total)}</b></div><div class="stat"><small>主要活动</small><b title="${top?esc(ACT[top[0]].label):''}">${top?esc(ACT[top[0]].label):'—'}</b></div><div class="stat"><small>照片</small><b>${n}</b></div><div class="stat"><small>${today?'下次报告':'报告数'}</small><b id="nextRep">${today?hhmm(blockEnd(blockOf(Date.now()))-Date.now()):[...reports.values()].filter(r=>!r.partial&&r.start>=s&&r.start<e).length}</b></div></div>
   ${strip(s,e,hours(s,e,6))}
-  <div class="chips">${st.list.map(([a,m])=>`<span><i class="sw" style="background:${ACT[a].color}"></i>${ACT[a].label} <b>${dur(m)}</b></span>`).join('')||'<span class="muted">No activity logged on this day.</span>'}</div>
-  <dl class="status"><dt>Camera</dt><dd>${stream?'On'+(running?', taking photos':', paused'):'Off'}</dd><dt>AI</dt><dd>${S.key?esc(S.model):'No API key — open Settings'}</dd><dt>Last photo</dt><dd>${last?dateLbl(last.ts)+' '+hm(last.ts)+(last.act?'':' (failed)'):'—'}</dd><dt>Failed today</dt><dd>${fails}</dd><dt>Screen kept awake</dt><dd>${wake&&!wake.released?'Yes':'No'}</dd></dl>
-  <p class="note">Keep this tab open with the computer awake. Photos are taken only while the tab is open; gaps show as empty space on the timeline.</p>`;
+  <div class="chips">${st.list.map(([a,m])=>`<span><i class="sw" style="background:${ACT[a].color}"></i>${ACT[a].label} <b>${dur(m)}</b></span>`).join('')||'<span class="muted">这一天没有活动记录。</span>'}</div>
+  <dl class="status"><dt>摄像头</dt><dd>${stream?'已开启'+(running?'，正在拍照':'，已暂停'):'关闭'}</dd><dt>AI</dt><dd>${S.key?esc(S.model):'未设置 API 密钥，请打开设置'}</dd><dt>最近照片</dt><dd>${last?dateLbl(last.ts)+' '+hm(last.ts)+(last.act?'':'（失败）'):'—'}</dd><dt>当天失败次数</dt><dd>${fails}</dd><dt>屏幕保持常亮</dt><dd>${wake&&!wake.released?'是':'否'}</dd></dl>
+  <p class="note">请保持此页面打开，电脑不要休眠。只有页面打开时才会拍照，没有记录的时间在时间轴上显示为空白。</p>`;
 }
 $('#dPrev').onclick=()=>{dayView=dayOf(dayView,-1);renderDay()};
 $('#dNext').onclick=()=>{dayView=Math.min(dayOf(dayView,1),dayOf(Date.now()));renderDay()};
@@ -398,10 +398,10 @@ $('#dNext').onclick=()=>{dayView=Math.min(dayOf(dayView,1),dayOf(Date.now()));re
 /* ---------- settings / export ---------- */
 function openSettings(){$('#sKey').value=S.key;$('#sModel').value=S.model;$('#sInt').value=S.interval;$('#sKeep').value=S.keepDays;$('#sName').value=S.name;$('#sNotes').value=S.notes;$('#clrAsk').hidden=true;$('#setDlg').showModal()}
 $('#setBtn').onclick=$('#setBtn2').onclick=openSettings;
-$('#setForm').onsubmit=e=>{if(e.submitter?.value!=='save')return;S={key:$('#sKey').value.trim(),model:$('#sModel').value,interval:+$('#sInt').value,keepDays:+$('#sKeep').value,name:$('#sName').value.trim(),notes:$('#sNotes').value.trim()};saveS();if(!stream&&S.key)showEmpty('Ready','Press Start to turn on the webcam. Keep this tab open while it runs.','Start monitoring');prune();renderAll()};
+$('#setForm').onsubmit=e=>{if(e.submitter?.value!=='save')return;S={key:$('#sKey').value.trim(),model:$('#sModel').value,interval:+$('#sInt').value,keepDays:+$('#sKeep').value,name:$('#sName').value.trim(),notes:$('#sNotes').value.trim()};saveS();if(!stream&&S.key)showEmpty('已就绪','点击开始打开摄像头。运行时请保持此页面打开。','开始监控');prune();renderAll()};
 $('#clrBtn').onclick=()=>$('#clrAsk').hidden=false;
 $('#clrYes').onclick=async()=>{for(const st of ['entries','photos','reports'])await tx(st,'readwrite',s=>s.clear());entries=[];reports.clear();photoCache.clear();$('#snap').style.display='none';$('#snap').removeAttribute('src');$('#setDlg').close();renderAll()};
-$('#expBtn').onclick=()=>{const data={exported:new Date().toString(),entries:entries.map(({id,ts,act,detail,conf,present,mins,err})=>({time:new Date(ts).toString(),ts,activity:act?ACT[act].label:null,detail,confidence:conf,person_present:present,minutes:mins,error:err})),reports:[...reports.values()].filter(r=>!r.partial).map(r=>({from:new Date(r.start).toString(),to:new Date(r.end).toString(),tracked_minutes:r.total,minutes:Object.fromEntries(Object.entries(r.m).map(([a,m])=>[ACT[a].label,m])),summary:r.summary}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='roomlog-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.append(a);a.click();a.remove()};
+$('#expBtn').onclick=()=>{const data={exported:new Date().toLocaleString('zh-CN'),entries:entries.map(({id,ts,act,detail,conf,present,mins,err})=>({time:new Date(ts).toString(),ts,activity:act?ACT[act].label:null,detail,confidence:conf,person_present:present,minutes:mins,error:err})),reports:[...reports.values()].filter(r=>!r.partial).map(r=>({from:new Date(r.start).toString(),to:new Date(r.end).toString(),tracked_minutes:r.total,minutes:Object.fromEntries(Object.entries(r.m).map(([a,m])=>[ACT[a].label,m])),summary:r.summary}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='roomlog-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.append(a);a.click();a.remove()};
 async function prune(){const cut=Date.now()-S.keepDays*864e5;for(const e of entries){if(e.ts<cut&&e.id&&photoCache.get(e.id)!==null){await del('photos',e.id).catch(()=>{});photoCache.set(e.id,null)}}}
 
 function renderAll(){renderCam();renderLog();renderAna();renderDay()}
@@ -410,7 +410,7 @@ function renderAll(){renderCam();renderLog();renderAna();renderDay()}
 let lastSlow=0,lastPrune=Date.now(),curBlock=blockOf(Date.now()),curDay=dayOf(Date.now());
 function tick(){
   const now=Date.now();
-  if(running){$('#countdown').textContent=busy?'Analyzing photo…':'Next photo in '+mmss(nextAt-now);if(now>=nextAt&&!busy){nextAt=now+S.interval*60e3;capture()}}
+  if(running){$('#countdown').textContent=busy?'正在分析照片…':'下一张照片：'+mmss(nextAt-now);if(now>=nextAt&&!busy){nextAt=now+S.interval*60e3;capture()}}
   if(now-lastSlow>30e3){lastSlow=now;const b=blockOf(now);if(b!==curBlock){curBlock=b;renderAna()}const d=dayOf(now);if(d!==curDay){if(dayView===curDay)dayView=d;curDay=d}checkReports();renderDay();if(tab==='cur')renderAna()}
   if(now-lastPrune>3600e3){lastPrune=now;prune()}
 }
@@ -420,7 +420,7 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 (async()=>{
   try{entries=(await getAll('entries')).sort((a,b)=>a.ts-b.ts);for(const r of await getAll('reports'))reports.set(r.start,r)}catch(e){console.warn(e)}
   renderAll();
-  if(S.key&&flag('roomlog.running')==='1'){await start()}else if(S.key)showEmpty('Camera is off','Press Start to turn on the webcam. A photo is taken every minute and Claude logs what is happening.','Start monitoring');
+  if(S.key&&flag('roomlog.running')==='1'){await start()}else if(S.key)showEmpty('摄像头已关闭','点击"开始监控"打开摄像头。每分钟拍一张照片，由 Claude 记录正在进行的活动。','开始监控');
   checkReports();
 })();
 }
